@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文字と式（総合練習プリント）</title>
+    <!-- 丸ゴシックフォントの読み込み -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #f06941; /* 教科書風のオレンジ */
+            --accent-color: #4a90e2;
+            --success-color: #e74c3c; /* 採点のマルは赤 */
+            --bg-color: #fdfcf0;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .no-print {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            width: 100%;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        button {
+            font-family: inherit;
+            padding: 10px 20px;
+            font-size: 15px;
+            cursor: pointer;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+
+        button:active { transform: translateY(2px); box-shadow: none; }
+        .btn-new { background-color: var(--accent-color); }
+        .btn-check { background-color: #2ecc71; }
+        .btn-save { background-color: #9b59b6; }
+        .btn-print { background-color: #34495e; }
+
+        .page {
+            background: white;
+            width: 210mm;
+            min-height: 297mm; /* A4サイズ */
+            padding: 12mm 15mm;
+            margin: 20px 0;
+            box-sizing: border-box;
+            box-shadow: 0 0 15px rgba(0,0,0,0.08);
+            position: relative;
+        }
+
+        .header-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #ccc;
+            padding-bottom: 10px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 24px;
+            margin: 0;
+            letter-spacing: 2px;
+        }
+
+        .name-box {
+            display: flex;
+            align-items: flex-end;
+            font-size: 18px;
+        }
+
+        .name-box input {
+            border: none;
+            border-bottom: 1px solid #333;
+            font-family: inherit;
+            font-size: 18px;
+            width: 180px;
+            margin-left: 5px;
+            outline: none;
+            background: transparent;
+            text-align: center;
+        }
+
+        #score-display {
+            font-size: 32px;
+            color: var(--success-color);
+            font-weight: bold;
+            width: 120px;
+            text-align: right;
+            font-family: 'Times New Roman', serif;
+        }
+
+        /* 算数の文字式用 */
+        .math-x {
+            font-family: 'Times New Roman', Times, serif;
+            font-style: italic;
+            font-weight: bold;
+            font-size: 1.15em;
+            padding: 0 2px;
+        }
+
+        /* 大問のヘッダー */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 10px;
+            margin-bottom: 15px;
+        }
+
+        .section-num {
+            background-color: var(--primary-color);
+            color: white;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        /* 大問1 */
+        .q1-item {
+            margin-bottom: 20px;
+            padding-left: 10px;
+        }
+        .q1-text {
+            font-size: 17px;
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+        .q1-ans-row {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            padding-left: 25px;
+            font-size: 18px;
+        }
+        input[type="text"] {
+            font-family: 'Zen Maru Gothic', 'Times New Roman', sans-serif;
+            font-size: 18px;
+            padding: 4px 8px;
+            border: 1px solid #999;
+            border-radius: 4px;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: var(--accent-color); background: #f0f8ff; }
+        .input-eq { width: 220px; letter-spacing: 2px;}
+        .input-x { width: 80px; text-align: center; }
+
+        /* 大問2 */
+        .q2-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px 10px;
+            padding-left: 10px;
+            margin-bottom: 25px;
+        }
+        .q2-item {
+            display: flex;
+            align-items: center;
+            gap: 25px; /* 式と解答欄をしっかり離す */
+            font-size: 18px;
+        }
+        .q2-eq {
+            min-width: 150px; /* 式が長くなってもレイアウトが崩れないように設定 */
+            letter-spacing: 1px;
+            text-align: left;
+        }
+
+        /* 大問3 */
+        .q3-container {
+            background: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 10px;
+        }
+        .q3-eq-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr; /* 2列×2行で綺麗に並べる */
+            justify-items: center; /* 中央に寄せる */
+            gap: 20px 10px; /* 縦横の余白 */
+            margin-bottom: 25px;
+            background: white;
+            padding: 20px 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .q3-eq-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 18px;
+        }
+        .eq-box {
+            display: inline-block;
+            width: 80px;
+            text-align: center;
+        }
+        select {
+            font-family: inherit;
+            font-size: 18px;
+            padding: 4px 8px;
+            border: 1px solid #999;
+            border-radius: 4px;
+            cursor: pointer;
+            outline: none;
+        }
+        .q3-desc-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        .q3-desc-card {
+            background: white;
+            border: 1px solid #ccc;
+            padding: 12px;
+            border-radius: 4px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        .badge {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            width: 24px;
+            height: 24px;
+            border: 1px solid #333;
+            border-radius: 50%;
+            font-size: 14px;
+            flex-shrink: 0;
+            background: #fff;
+        }
+
+        /* 採点マーク */
+        .mark-wrapper { position: relative; display: inline-block; }
+        .mark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 50px;
+            font-weight: bold;
+            color: var(--success-color);
+            pointer-events: none;
+            opacity: 0.8;
+            z-index: 10;
+        }
+        .wrong { color: #34495e; }
+        
+        /* セレクトボックス用のマーク調整 */
+        .mark-sel { font-size: 35px; }
+
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+            body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .no-print, #modal-overlay, #fireworks { display: none !important; }
+            .page { box-shadow: none; border: none; margin: 0; padding: 15mm; width: 210mm; height: 297mm; }
+            input[type="text"], select { border: 1px solid #ccc; }
+        }
+
+        /* 花火アニメーション用 */
+        canvas#fireworks { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2500; }
+        
+        /* モーダル */
+        #modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 3000;
+        }
+        .modal-content {
+            background: white; padding: 30px; border-radius: 15px; text-align: center; max-width: 500px; width: 85%;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+
+<div class="no-print">
+    <button class="btn-new" onclick="makeProblems()">新しい問題</button>
+    <button class="btn-check" onclick="checkAnswers()">答え合わせ</button>
+    <button class="btn-save" onclick="downloadResult()">画像で保存</button>
+    <button class="btn-print" onclick="window.print()">印刷する</button>
+</div>
+
+<div class="page" id="capture-target">
+    <div class="header-area">
+        <h1>文字と式 まとめ練習</h1>
+        <div class="name-box">
+            なまえ <input type="text" id="user-name">
+        </div>
+        <div id="score-display"></div>
+    </div>
+
+    <!-- 大問1 -->
+    <div class="section-header">
+        <div class="section-num">1</div>
+        <div>数量の関係を <i class="math-x">x</i> を使った式で表し、<i class="math-x">x</i> にあてはまる数を求めましょう。</div>
+    </div>
+    <div id="area-q1"></div>
+
+    <!-- 大問2 -->
+    <div class="section-header" style="margin-top: 25px;">
+        <div class="section-num">2</div>
+        <div><i class="math-x">x</i> にあてはまる数を求めましょう。</div>
+    </div>
+    <div id="area-q2"></div>
+
+    <!-- 大問3 -->
+    <div class="section-header" style="margin-top: 15px;">
+        <div class="section-num">3</div>
+        <div>次の①〜④の式は、下のア〜エのどの場面を表していますか。</div>
+    </div>
+    <div id="area-q3"></div>
+</div>
+
+<div id="modal-overlay">
+    <div class="modal-content">
+        <h2 id="modal-title"></h2>
+        <p id="modal-message" style="font-size: 18px; line-height: 1.6;"></p>
+        <button style="background:var(--accent-color); margin-top:15px; color:white; border:none; padding:10px 30px; border-radius:30px; cursor:pointer;" onclick="closeModal()">とじる</button>
+    </div>
+</div>
+
+<script>
+    let currentData = {};
+
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+    function zenToHan(str) {
+        return str.replace(/[Ａ-Ｚａ-ｚ０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0)).trim();
+    }
+    function normalizeEq(str) {
+        let s = zenToHan(str).toLowerCase();
+        s = s.replace(/\s+/g, '');
+        s = s.replace(/[×✕*]/g, '*');
+        s = s.replace(/[÷/]/g, '/');
+        s = s.replace(/[＋+]/g, '+');
+        s = s.replace(/[－\-ー]/g, '-');
+        s = s.replace(/[＝=]/g, '=');
+        return s;
+    }
+
+    // --- 問題生成ロジック ---
+    function generateQ1() {
+        const templates = [
+            () => {
+                const a = rand(4, 9); const x = rand(5, 15) * 10; const b = a * x;
+                return { text: `1冊が <i class="math-x">x</i> 円のノート ${a} 冊の代金は ${b} 円です。`, validEqs: [`x*${a}=${b}`, `${a}*x=${b}`], ansX: x };
+            },
+            () => {
+                const a = rand(10, 30); const x = rand(10, 30); const b = a + x;
+                return { text: `おはじきを ${a} 個持っています。<i class="math-x">x</i> 個もらったので、${b} 個になりました。`, validEqs: [`${a}+x=${b}`, `x+${a}=${b}`], ansX: x };
+            },
+            () => {
+                const x = rand(5, 9) * 10; const a = rand(2, 4) * 10; const b = x - a;
+                return { text: `<i class="math-x">x</i> cmの長さのリボンがあります。${a} cm使ったので、${b} cm残りました。`, validEqs: [`x-${a}=${b}`], ansX: x };
+            },
+            () => {
+                const a = rand(15, 30); const x = rand(3, 8); const b = a - x;
+                return { text: `${a} 個あったチョコレートを <i class="math-x">x</i> 個食べたら、残りは ${b} 個になりました。`, validEqs: [`${a}-x=${b}`], ansX: x };
+            },
+            () => {
+                const a = rand(4, 9); const x = rand(5, 12); const b = a * x;
+                return { text: `縦の長さが ${a} cm、横の長さが <i class="math-x">x</i> cmの長方形の面積は、${b} cm<sup>2</sup>です。`, validEqs: [`${a}*x=${b}`, `x*${a}=${b}`], ansX: x };
+            },
+            () => {
+                const a = rand(4, 9); const b = rand(3, 8) / 10; const x = Math.round(a * b * 10) / 10;
+                return { text: `<i class="math-x">x</i> kgの小麦粉を ${a} ふくろに同じ量ずつ分けると、1ふくろ分は ${b} kgです。`, validEqs: [`x/${a}=${b}`], ansX: x };
+            }
+        ];
+        return shuffle(templates).slice(0, 2).map(f => f());
+    }
+
+    function generateQ2() {
+        const res = [];
+        let x = rand(2, 15); let a = rand(5, 15);
+        res.push({ eq: rand(0,1) ? `<i class="math-x">x</i> ＋ ${a} ＝ ${x+a}` : `${a} ＋ <i class="math-x">x</i> ＝ ${x+a}`, ansX: x });
+        
+        if (rand(0,1)) {
+            x = rand(10, 30); a = rand(5, 15);
+            res.push({ eq: `<i class="math-x">x</i> － ${a} ＝ ${x-a}`, ansX: x });
+        } else {
+            x = rand(5, 15) + 0.5; a = rand(2, 8) + 0.5;
+            res.push({ eq: `<i class="math-x">x</i> － ${a} ＝ ${Math.round((x-a)*10)/10}`, ansX: x });
+        }
+
+        x = rand(3, 9); a = rand(3, 9);
+        res.push({ eq: rand(0,1) ? `<i class="math-x">x</i> × ${a} ＝ ${x*a}` : `${a} × <i class="math-x">x</i> ＝ ${x*a}`, ansX: x });
+
+        let ans = rand(2, 9); let div = rand(3, 9); x = ans * div;
+        res.push({ eq: `<i class="math-x">x</i> ÷ ${div} ＝ ${ans}`, ansX: x });
+
+        return shuffle(res);
+    }
+
+    function generateQ3() {
+        const themes = [
+            {
+                val: 6,
+                add: "<i class='math-x'>x</i> Lのジュースと 6Lのジュースを合わせた量。",
+                sub: "<i class='math-x'>x</i> Lのジュースから 6L飲んだときの残りのジュースの量。",
+                mul: "<i class='math-x'>x</i> Lのジュースの入ったびんが 6本あるときのジュースの全部の量。",
+                div: "<i class='math-x'>x</i> Lのジュースを 6人で等しく分けたときの1人分の量。"
+            },
+            {
+                val: 30,
+                add: "<i class='math-x'>x</i> mのリボンに 30mのリボンをつなげたときの全部の長さ。",
+                sub: "面積 <i class='math-x'>x</i> cm<sup>2</sup>の正方形から、面積 30cm<sup>2</sup>の長方形をひいた面積。",
+                mul: "底辺の長さが <i class='math-x'>x</i> cm、高さが 30cmの平行四辺形の面積。",
+                div: "<i class='math-x'>x</i> 個のあめを 30人に同じ数ずつ分けたときの1人分の個数。"
+            }
+        ];
+        const t = themes[rand(0, themes.length - 1)];
+        
+        const eqs = [
+            { type: 'add', eq: `<i class="math-x">x</i> ＋ ${t.val}` },
+            { type: 'sub', eq: `<i class="math-x">x</i> － ${t.val}` },
+            { type: 'mul', eq: `<i class="math-x">x</i> × ${t.val}` },
+            { type: 'div', eq: `<i class="math-x">x</i> ÷ ${t.val}` }
+        ];
+        
+        const descs = [
+            { type: 'add', text: t.add },
+            { type: 'sub', text: t.sub },
+            { type: 'mul', text: t.mul },
+            { type: 'div', text: t.div }
+        ];
+
+        shuffle(descs);
+        const labels = ['ア', 'イ', 'ウ', 'エ'];
+        eqs.forEach(e => {
+            const idx = descs.findIndex(d => d.type === e.type);
+            e.correctLabel = labels[idx];
+        });
+
+        return { eqs: eqs, descs: descs };
+    }
+
+    // --- 描画処理 ---
+    function makeProblems() {
+        document.getElementById('score-display').innerText = '';
+        const area1 = document.getElementById('area-q1');
+        const area2 = document.getElementById('area-q2');
+        const area3 = document.getElementById('area-q3');
+
+        currentData.q1 = generateQ1();
+        currentData.q2 = generateQ2();
+        currentData.q3 = generateQ3();
+
+        // Q1 描画
+        let h1 = '';
+        const numLabels = ['①', '②', '③', '④', '⑤', '⑥'];
+        currentData.q1.forEach((d, i) => {
+            h1 += `
+            <div class="q1-item">
+                <div class="q1-text">${numLabels[i]} ${d.text}</div>
+                <div class="q1-ans-row">
+                    <div class="mark-wrapper">
+                        式 <input type="text" class="input-eq" id="q1-eq-${i}" autocomplete="off">
+                        <div class="mark" id="mark-q1-eq-${i}"></div>
+                    </div>
+                    <div class="mark-wrapper">
+                        <i class="math-x">x</i> ＝ <input type="text" class="input-x" id="q1-x-${i}" oninput="this.value=zenToHan(this.value)" autocomplete="off">
+                        <div class="mark" id="mark-q1-x-${i}"></div>
+                    </div>
+                </div>
+            </div>`;
+        });
+        area1.innerHTML = h1;
+
+        // Q2 描画
+        let h2 = '<div class="q2-grid">';
+        currentData.q2.forEach((d, i) => {
+            h2 += `
+            <div class="q2-item">
+                <div class="q2-eq">${numLabels[i]} &nbsp; ${d.eq}</div>
+                <div class="mark-wrapper">
+                    <i class="math-x">x</i> ＝ <input type="text" class="input-x" id="q2-x-${i}" oninput="this.value=zenToHan(this.value)" autocomplete="off">
+                    <div class="mark" id="mark-q2-x-${i}"></div>
+                </div>
+            </div>`;
+        });
+        h2 += '</div>';
+        area2.innerHTML = h2;
+
+        // Q3 描画
+        let h3 = `<div class="q3-container"><div class="q3-eq-list">`;
+        currentData.q3.eqs.forEach((e, i) => {
+            h3 += `
+            <div class="q3-eq-item">
+                <span>${numLabels[i]}</span>
+                <span class="eq-box">${e.eq}</span>
+                <div class="mark-wrapper">
+                    <select id="q3-sel-${i}">
+                        <option value="">-</option>
+                        <option value="ア">ア</option><option value="イ">イ</option>
+                        <option value="ウ">ウ</option><option value="エ">エ</option>
+                    </select>
+                    <div class="mark mark-sel" id="mark-q3-sel-${i}"></div>
+                </div>
+            </div>`;
+        });
+        h3 += `</div><div class="q3-desc-grid">`;
+        const labels = ['ア', 'イ', 'ウ', 'エ'];
+        currentData.q3.descs.forEach((d, i) => {
+            h3 += `
+            <div class="q3-desc-card">
+                <span class="badge">${labels[i]}</span>
+                <span>${d.text}</span>
+            </div>`;
+        });
+        h3 += `</div></div>`;
+        area3.innerHTML = h3;
+    }
+
+    // --- 採点処理 ---
+    function checkAnswers() {
+        let score = 0;
+        let emptyCount = 0;
+
+        const markEl = (id, isCorrect) => {
+            const el = document.getElementById(id);
+            el.innerHTML = isCorrect ? '〇' : '×';
+            el.className = isCorrect ? 'mark' : 'mark wrong';
+        };
+
+        // Q1
+        currentData.q1.forEach((d, i) => {
+            const userEq = normalizeEq(document.getElementById(`q1-eq-${i}`).value);
+            if (!userEq) emptyCount++;
+            else if (d.validEqs.includes(userEq)) { score += 10; markEl(`mark-q1-eq-${i}`, true); }
+            else { markEl(`mark-q1-eq-${i}`, false); }
+
+            const userX = document.getElementById(`q1-x-${i}`).value;
+            if (userX === "") emptyCount++;
+            else if (parseFloat(userX) === d.ansX) { score += 10; markEl(`mark-q1-x-${i}`, true); }
+            else { markEl(`mark-q1-x-${i}`, false); }
+        });
+
+        // Q2
+        currentData.q2.forEach((d, i) => {
+            const userX = document.getElementById(`q2-x-${i}`).value;
+            if (userX === "") emptyCount++;
+            else if (parseFloat(userX) === d.ansX) { score += 10; markEl(`mark-q2-x-${i}`, true); }
+            else { markEl(`mark-q2-x-${i}`, false); }
+        });
+
+        // Q3
+        currentData.q3.eqs.forEach((e, i) => {
+            const userSel = document.getElementById(`q3-sel-${i}`).value;
+            if (userSel === "") emptyCount++;
+            else if (userSel === e.correctLabel) { score += 5; markEl(`mark-q3-sel-${i}`, true); }
+            else { markEl(`mark-q3-sel-${i}`, false); }
+        });
+
+        document.getElementById('score-display').innerText = `${score} 点`;
+
+        let title, msg;
+        if (score === 100) {
+            launchFireworks();
+            title = "✨ パーフェクト！ 100点満点！ ✨";
+            msg = "すばらしい！文字を使った式の作り方も、計算も、意味の読み取りも完ぺきだね！<br>中学校の数学に向けて、すごく良い力がついているよ！";
+        } else if (emptyCount > 0) {
+            title = "おわったよ！";
+            msg = `点数は <strong>${score}点</strong> でした！<br>まだ空いているところがあるみたい。全部うめてもう一度チェックしてみよう！`;
+        } else if (score >= 80) {
+            title = "いい調子！あと少し！";
+            msg = `点数は <strong>${score}点</strong> でした！<br>すごくよくできているよ！間違えたところを直して100点をめざそう！`;
+        } else {
+            title = "よくがんばったね！";
+            msg = `点数は <strong>${score}点</strong> だったよ！<br>式を立てるときは、文章をゆっくり読んで「たし算」「ひき算」「かけ算」「わり算」のどれになるか考えてみてね。`;
+        }
+        showModal(title, msg);
+    }
+
+    function showModal(title, msg) {
+        document.getElementById('modal-title').innerHTML = title;
+        document.getElementById('modal-message').innerHTML = msg;
+        document.getElementById('modal-overlay').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('modal-overlay').style.display = 'none'; }
+
+    // --- 画像保存 ---
+    async function downloadResult() {
+        const target = document.getElementById('capture-target');
+        const name = document.getElementById('user-name').value || "なまえなし";
+        showModal("保存中", "画像を生成しています...");
+        try {
+            const canvas = await html2canvas(target, { scale: 2, backgroundColor: "#ffffff" });
+            const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+            const a = document.createElement('a');
+            a.href = dataUrl;
+            a.download = `文字と式_総合_${name}.jpg`;
+            a.click();
+            closeModal();
+        } catch (e) { showModal("エラー", "保存に失敗しました。"); }
+    }
+
+    // --- 花火アニメーション ---
+    const f_canvas = document.getElementById('fireworks');
+    const ctx = f_canvas.getContext('2d');
+    let particles = [];
+    function f_resize() { f_canvas.width = window.innerWidth; f_canvas.height = window.innerHeight; }
+    window.addEventListener('resize', f_resize);
+    f_resize();
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x; this.y = y; this.color = color;
+            this.vel = { x: (Math.random()-0.5)*15, y: (Math.random()-0.5)*15 };
+            this.life = 1.0;
+        }
+        draw() {
+            ctx.globalAlpha = this.life;
+            ctx.fillStyle = this.color;
+            ctx.beginPath(); ctx.arc(this.x, this.y, 3, 0, Math.PI*2); ctx.fill();
+        }
+        update() { this.x += this.vel.x; this.y += this.vel.y; this.vel.y += 0.15; this.life -= 0.02; }
+    }
+
+    let animationId = null;
+    function launchFireworks() {
+        const colors = ['#FF5252', '#FFEB3B', '#2196F3', '#E91E63', '#00E676'];
+        for(let f=0; f<8; f++) {
+            setTimeout(() => {
+                const x = Math.random()*f_canvas.width;
+                const y = Math.random()*f_canvas.height*0.5;
+                const color = colors[Math.floor(Math.random()*colors.length)];
+                for(let i=0; i<40; i++) particles.push(new Particle(x, y, color));
+            }, f*200);
+        }
+        if(!animationId) f_animate();
+    }
+
+    function f_animate() {
+        ctx.clearRect(0,0,f_canvas.width, f_canvas.height);
+        particles = particles.filter(p => p.life > 0);
+        particles.forEach(p => { p.update(); p.draw(); });
+        if(particles.length > 0) animationId = requestAnimationFrame(f_animate);
+        else animationId = null;
+    }
+
+    window.onload = makeProblems;
+</script>
+</body>
+</html>
